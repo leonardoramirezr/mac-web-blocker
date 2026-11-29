@@ -138,6 +138,8 @@ make dev-daemon  # helper without root: manages build/dev/hosts, block pages on 
 make dev-app     # (another terminal) the app connected to that development helper
 ```
 
+The app icon is drawn in `Resources/AppIcon.svg`. After editing it, run `make icon` to rebuild `Resources/AppIcon.icns` (needs `brew install librsvg`).
+
 Debug builds of the app also save PNGs of their own windows when `WEBBLOCKER_CAPTURE_DIR` is set and the process receives `SIGUSR1`.
 
 Project layout:
@@ -148,8 +150,8 @@ Sources/WebBlockerCore/     shared models, rules, IPC protocol, hosts file, TLS/
 Sources/WebBlockerDaemon/   root helper: IPC server, enforcement, block servers, installer, CLI
 Sources/WebBlockerApp/      menu bar app (AppKit + SwiftUI)
 Tests/WebBlockerCoreTests/  unit tests
-Resources/                    Info.plist and app icon
-Scripts/                      build-app.sh, generate-icon.swift
+Resources/                    Info.plist, app icon (AppIcon.svg is the source of AppIcon.icns)
+Scripts/                      build-app.sh, generate-icon.sh
 ```
 
 To use your own identifiers, change the reverse-DNS names in `Sources/WebBlockerCore/Identifiers.swift`, `Resources/Info.plist` and `Scripts/build-app.sh`.
