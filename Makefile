@@ -56,8 +56,7 @@ uninstall:
 	rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"
 
 icon:
-	swift Scripts/generate-icon.swift $(BUILD_DIR)/AppIcon.iconset
-	iconutil -c icns $(BUILD_DIR)/AppIcon.iconset -o Resources/AppIcon.icns
+	@./Scripts/generate-icon.sh
 
 snapshots: debug
 	"$(DEBUG_APP)/Contents/MacOS/$(APP_NAME)" --snapshot "$(BUILD_DIR)/snapshots"
