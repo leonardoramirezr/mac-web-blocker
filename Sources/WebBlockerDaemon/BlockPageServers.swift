@@ -10,6 +10,9 @@ import WebBlockerCore
 ///   connection. Without a trusted certificate a page cannot be shown, so the
 ///   browser displays a connection error instead.
 ///
+/// The listeners claim their ports on that address only: other processes can
+/// still listen on ports 80 and 443 of every address (see `TCPListeningSocket`).
+///
 /// Must only be configured from the daemon's state queue.
 final class BlockPageServers {
     typealias AccessHandler = (_ host: String, _ channel: BlockEvent.Channel) -> Void
@@ -69,7 +72,7 @@ final class BlockPageServers {
     private func startListener(port: UInt16, handler: @escaping (Int32) -> Void) -> SocketListener? {
         guard let address else { return nil }
         do {
-            let fd = try ListeningSocket.tcp(ipv4: address, port: port)
+            let fd = try TCPListeningSocket.open(ipv4: address, port: port)
             lastErrors[port] = nil
             log.info("Listening on \(address):\(port).")
             return SocketListener(fd: fd, queue: acceptQueue) { [pool] client in

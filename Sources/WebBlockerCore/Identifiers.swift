@@ -49,8 +49,9 @@ public enum BlockNetwork {
     public static let loopbackAliasIPv4 = "127.0.0.234"
     /// Used when the loopback alias cannot be configured.
     public static let fallbackIPv4 = "127.0.0.1"
-    /// IPv6 target for blocked host names. Nothing listens there on ports 80/443,
-    /// so browsers fail fast and fall back to the IPv4 block page servers.
+    /// IPv6 target for blocked host names. Unless another program listens on
+    /// ports 80/443 of all addresses (`::`), nothing answers there, so browsers
+    /// fail fast and fall back to the IPv4 block page servers.
     public static let ipv6 = "::1"
     public static let httpPort: UInt16 = 80
     public static let httpsPort: UInt16 = 443
