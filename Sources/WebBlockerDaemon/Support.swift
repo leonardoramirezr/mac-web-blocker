@@ -137,23 +137,6 @@ final class SocketListener {
 }
 
 enum ListeningSocket {
-    static func tcp(ipv4 address: String, port: UInt16, backlog: Int32 = 64) throws -> Int32 {
-        let fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
-        guard fd >= 0 else { throw DaemonError.posix("socket") }
-        var enabled: Int32 = 1
-        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &enabled, socklen_t(MemoryLayout<Int32>.size))
-        do {
-            var socketAddress = try SocketIO.ipv4Address(address, port: port)
-            let result = SocketIO.withSocketAddress(&socketAddress) { bind(fd, $0, $1) }
-            guard result == 0 else { throw DaemonError.posix("bind", path: "\(address):\(port)") }
-            guard listen(fd, backlog) == 0 else { throw DaemonError.posix("listen", path: "\(address):\(port)") }
-            return fd
-        } catch {
-            close(fd)
-            throw error
-        }
-    }
-
     static func unix(path: String, permissions: mode_t, backlog: Int32 = 32) throws -> Int32 {
         var info = stat()
         if lstat(path, &info) == 0 {

@@ -76,7 +76,7 @@ WebBlocker.app  (runs as you)                       com.webblocker.daemon  (runs
 
 - **Blocking.** The helper writes a marked block to `/etc/hosts` that points every blocked host name (plus `www.`, `m.` and `mobile.`) to `127.0.0.234` and `::1`, then flushes the DNS cache. Everything outside the markers is preserved.
 - **QUIC is blocked while blocking is on.** Browsers can reuse a QUIC (HTTP/3) connection to one host for another without any name lookup: Google announces `www.youtube.com` on the connection of `www.google.com`, so Chromium browsers would skip `/etc/hosts`. The helper therefore blocks outgoing UDP port 443 with the macOS packet filter (anchor `com.apple/250.WebBlocker`; no system file is edited) and browsers fall back to TCP. Turning blocking off removes the rule.
-- **Block message.** `127.0.0.234` is an extra loopback address, so the block servers never collide with your local development servers on `127.0.0.1`. Port 80 answers with the block page. Port 443 reads the TLS ClientHello to learn the requested site (SNI), records the attempt and closes the connection; the app then shows its notice.
+- **Block message.** `127.0.0.234` is an extra loopback address, so the block servers never collide with your local development servers on `127.0.0.1`. They claim ports 80 and 443 on that address only: other programs can still listen on those ports on all addresses (`0.0.0.0`, `::`) without administrator rights, while connections to `127.0.0.234` keep reaching WebBlocker. Port 80 answers with the block page. Port 443 reads the TLS ClientHello to learn the requested site (SNI), records the attempt and closes the connection; the app then shows its notice.
 - **Rules are enforced by the helper**, not the app. The block list lives in `/Library/Application Support/WebBlocker/state.json`, which only root can write, and every request is checked against the edit windows by the helper itself.
 - **Administrator checks** use Authorization Services. The app shows the standard macOS password dialog for the right `com.webblocker.admin` and passes the resulting authorization to the helper, which verifies it. The right requires an administrator, is never shared with other processes and is single-use. Commands run as root through `sudo` are trusted as well.
 
@@ -125,6 +125,7 @@ This stops the helper, removes its files, the login item, the authorization righ
 - **Domains, not paths.** `youtube.com/shorts` blocks all of `youtube.com`. Subdomains other than `www.`, `m.` and `mobile.` (for example `old.reddit.com`) must be added explicitly.
 - **Open connections.** Tabs that are already open may keep working for a short while, because browsers reuse existing connections and cache DNS answers for about a minute. Reload or reopen them.
 - **All QUIC traffic is affected while blocking is on.** Websites work normally over TCP, but software that needs UDP port 443 (some VPNs) may not connect.
+- **Other servers on ports 80 and 443.** If another program listens on port 80 or 443 on all IPv6 addresses (`::`), browsers can reach it for a blocked site through the IPv6 entry (`::1`) and show its answer, or a certificate error, instead of the block page or notice. The site itself stays blocked.
 - **Resolvers that bypass `/etc/hosts`.** Browsers normally consult `/etc/hosts`, even with secure DNS enabled, but proxies, some VPNs or a browser configured to resolve names elsewhere can bypass it.
 - **Administrators can always undo it** (for example with `sudo` or by uninstalling). WebBlocker adds friction; it is not a parental-control product.
 - Blocking applies to every user account on the Mac.
@@ -136,6 +137,7 @@ make test        # unit tests (Swift Testing)
 make snapshots   # renders the main screens with sample data into build/snapshots
 make dev-daemon  # helper without root: manages build/dev/hosts, block pages on ports 8080/8443
 make dev-app     # (another terminal) the app connected to that development helper
+make verify-ports  # helper installed, blocking on: checks that other programs can still listen on ports 80/443
 ```
 
 The app icon is drawn in `Resources/AppIcon.svg`. After editing it, run `make icon` to rebuild `Resources/AppIcon.icns` (needs `brew install librsvg`).
@@ -151,7 +153,7 @@ Sources/WebBlockerDaemon/   root helper: IPC server, enforcement, block servers,
 Sources/WebBlockerApp/      menu bar app (AppKit + SwiftUI)
 Tests/WebBlockerCoreTests/  unit tests
 Resources/                    Info.plist, app icon (AppIcon.svg is the source of AppIcon.icns)
-Scripts/                      build-app.sh, generate-icon.sh
+Scripts/                      build-app.sh, generate-icon.sh, verify-port-sharing.py
 ```
 
 To use your own identifiers, change the reverse-DNS names in `Sources/WebBlockerCore/Identifiers.swift`, `Resources/Info.plist` and `Scripts/build-app.sh`.
