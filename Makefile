@@ -4,6 +4,7 @@
 #   make test       Run the unit tests
 #   make install    Copy the app to /Applications and install the helper (asks for your password)
 #   make uninstall  Remove the helper, its /etc/hosts entries and the app
+#   make verify-ports  Check that the installed helper leaves ports 80/443 to other processes
 
 APP_NAME    := WebBlocker
 BUILD_DIR   := build
@@ -24,7 +25,7 @@ TEST_FLAGS := -Xswiftc -F -Xswiftc $(TESTING_FRAMEWORKS) \
               -Xlinker -rpath -Xlinker $(TESTING_FRAMEWORKS)
 endif
 
-.PHONY: all app debug test install uninstall icon snapshots dev-daemon dev-app clean
+.PHONY: all app debug test verify-ports install uninstall icon snapshots dev-daemon dev-app clean
 
 all: app
 
@@ -36,6 +37,11 @@ debug:
 
 test:
 	swift test $(TEST_FLAGS)
+
+# Run as a normal user while the helper is installed and blocking is on: checks
+# that other processes can still listen on ports 80/443 of every address.
+verify-ports:
+	python3 Scripts/verify-port-sharing.py
 
 install: app
 	@if [ -d "$(INSTALL_DIR)/$(APP_NAME).app" ]; then rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"; fi
